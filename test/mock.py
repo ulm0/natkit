@@ -161,10 +161,11 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_PUT(self):
-        ttl = self.headers.get("X-aws-ec2-metadata-token-ttl-seconds")
-        if self.path != "/latest/api/token" or not ttl:
+        ttl = self.headers.get("X-aws-ec2-metadata-token-ttl-seconds", "")
+        # IMDS takes 1 to 21600 seconds and answers 400 otherwise; echoing the parsed number keeps the header clean
+        if self.path != "/latest/api/token" or not ttl.isdecimal() or not 1 <= int(ttl) <= 21600:
             return self.reply(400)
-        self.reply(200, TOKEN.encode(), [("X-aws-ec2-metadata-token-ttl-seconds", ttl)])
+        self.reply(200, TOKEN.encode(), [("X-aws-ec2-metadata-token-ttl-seconds", str(int(ttl)))])
 
     def do_GET(self):
         global creds_asked
