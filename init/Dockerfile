@@ -8,7 +8,7 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /natkit .
 
 # Jool's userspace tool, the same version as the kernel modules (jool/jool.sh): Alpine's jool-tools lags
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS jool
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS jool
 ARG JOOL_VERSION=4.1.15
 ARG JOOL_SHA256=51604bcf6a9f7fbb9080876102d05da01dc91d8c73cd5828fd73d5895643f8cd
 RUN apk add --no-cache build-base linux-headers argp-standalone bsd-compat-headers libnl3-dev pkgconf curl
@@ -19,7 +19,7 @@ RUN curl -fsSLo /jool.tgz https://github.com/NICMx/Jool/releases/download/v$JOOL
 
 # What natkit runs besides itself: nft (the ruleset), ethtool (the ENA allowance counters) and Jool's tool, which
 # needs libnl3. No shell tooling: the image lives in RAM.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 RUN apk add --no-cache nftables libnl3 ethtool
 COPY --from=jool /out/usr/bin/jool /usr/bin/jool
 COPY --from=natkit /natkit /usr/bin/natkit
