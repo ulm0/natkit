@@ -1,0 +1,29 @@
+# govulncheck on main, every day: a vulnerability published in what natkit calls (its dependencies and Go's library)
+# shows here, on main, the day vuln.go.dev has it. build.yml's go job runs the same check on every push and pull
+# request, where a new one otherwise first shows as a failure of whatever pull request runs next.
+# The fix is usually a newer Go (init/go.mod's go directive and the golang image, one Renovate PR) or module.
+name: vuln
+
+on:
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  govulncheck:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: init
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: init/go.mod
+          cache-dependency-path: init/go.sum
+      - name: no known vulnerability in the code natkit calls
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
