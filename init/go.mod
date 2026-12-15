@@ -1,6 +1,6 @@
 module github.com/ulm0/natkit/init
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.50.0
