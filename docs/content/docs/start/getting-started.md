@@ -17,7 +17,7 @@ They carry three tags every account sees (EC2's [shared tags](https://docs.aws.a
 
 | Tag | Value |
 |---|---|
-| `ec2:SharedTag/natkit.io/version` | the release, e.g. `v0.1.9` |
+| `ec2:SharedTag/natkit.io/version` | the release, e.g. `v0.1.10` |
 | `ec2:SharedTag/natkit.io/arch` | `arm64` or `amd64` |
 | `ec2:SharedTag/natkit.io/commit` | the commit it was built from |
 
@@ -25,7 +25,7 @@ Look them up by tag or by name, always with the owner: anyone can register an AM
 
 ```sh
 aws ec2 describe-images --region us-east-1 --owners 846227790340 \
-  --filters Name=tag:ec2:SharedTag/natkit.io/version,Values=v0.1.9 Name=tag:ec2:SharedTag/natkit.io/arch,Values=arm64 \
+  --filters Name=tag:ec2:SharedTag/natkit.io/version,Values=v0.1.10 Name=tag:ec2:SharedTag/natkit.io/arch,Values=arm64 \
   --query 'Images[0].ImageId' --output text
 ```
 
@@ -36,7 +36,7 @@ data "aws_ami" "natkit" {
   owners = ["846227790340"]
   filter {
     name   = "tag:ec2:SharedTag/natkit.io/version"
-    values = ["v0.1.9"]
+    values = ["v0.1.10"]
   }
   filter {
     name   = "tag:ec2:SharedTag/natkit.io/arch"
@@ -56,13 +56,16 @@ A release's AMIs are never removed. Two years after its creation AWS deprecates 
 Import a release's disk image into your own account and Region, or [build it](/docs/develop/building/):
 
 ```sh
-V=v0.1.9 ARCH=arm64 # or amd64
+V=v0.1.10 ARCH=arm64 # or amd64
 curl -fsSLO "https://github.com/ulm0/natkit/releases/download/$V/natkit-$V-$ARCH-efi.img.gz"
 gunzip "natkit-$V-$ARCH-efi.img.gz"
+gh attestation verify "natkit-$V-$ARCH-efi.img" --repo ulm0/natkit # optional: natkit's CI built this file (v0.1.10 and later)
 AWS_REGION=us-east-1 NATKIT_BUCKET=my-import-bucket scripts/ami.sh "natkit-$V-$ARCH-efi.img" $ARCH "natkit-$V-$ARCH"
 ```
 
 [`scripts/ami.sh`](https://github.com/ulm0/natkit/blob/main/scripts/ami.sh) uploads the image to the bucket, imports it as a snapshot, registers the AMI and prints its ID. It needs the [`vmimport` service role](https://docs.aws.amazon.com/vm-import/latest/userguide/required-permissions.html).
+
+From v0.1.10 a release's disk images have a signed [build provenance attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds): `gh attestation verify` (the GitHub CLI) checks that natkit's `build` workflow built the file you downloaded, the image after `gunzip`. The `SHA256SUMS` file of a release only says that the download is whole.
 
 ## Instance size
 

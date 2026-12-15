@@ -20,13 +20,13 @@ Docs: [natkit.ulm0.com](https://natkit.ulm0.com).
 ## Usage
 
 The AMIs are public in us-east-1, owned by account `846227790340`, named `natkit-<version>-arm64` and
-`natkit-<version>-amd64`, and tagged `ec2:SharedTag/natkit.io/version` (`v0.1.9`) and
+`natkit-<version>-amd64`, and tagged `ec2:SharedTag/natkit.io/version` (`v0.1.10`) and
 `ec2:SharedTag/natkit.io/arch` (`arm64`, `amd64`), plus `ec2:SharedTag/natkit.io/commit` (the source commit); each [release](https://github.com/ulm0/natkit/releases) lists their
 IDs. Look them up by tag or name, always with the owner: anyone can register an AMI with the same name or tags.
 
 ```sh
 aws ec2 describe-images --region us-east-1 --owners 846227790340 \
-  --filters Name=tag:ec2:SharedTag/natkit.io/version,Values=v0.1.9 Name=tag:ec2:SharedTag/natkit.io/arch,Values=arm64 \
+  --filters Name=tag:ec2:SharedTag/natkit.io/version,Values=v0.1.10 Name=tag:ec2:SharedTag/natkit.io/arch,Values=arm64 \
   --query 'Images[0].ImageId' --output text
 ```
 
@@ -36,14 +36,17 @@ from searches unless you ask for deprecated ones (see
 release's disk image into your own account (or [build it](#building)):
 
 ```sh
-V=v0.1.9 ARCH=arm64 # or amd64
+V=v0.1.10 ARCH=arm64 # or amd64
 curl -fsSLO "https://github.com/ulm0/natkit/releases/download/$V/natkit-$V-$ARCH-efi.img.gz"
 gunzip "natkit-$V-$ARCH-efi.img.gz"
+gh attestation verify "natkit-$V-$ARCH-efi.img" --repo ulm0/natkit # optional: natkit's CI built this file (v0.1.10 and later)
 AWS_REGION=us-east-1 NATKIT_BUCKET=my-import-bucket scripts/ami.sh "natkit-$V-$ARCH-efi.img" $ARCH "natkit-$V-$ARCH"
 ```
 
 `scripts/ami.sh` (in this repo) uploads the image to the bucket, imports it as a snapshot and registers the AMI. It
 needs the [`vmimport` service role](https://docs.aws.amazon.com/vm-import/latest/userguide/required-permissions.html).
+From v0.1.10 a release's disk images have a signed build provenance attestation: `gh attestation verify` (the GitHub
+CLI) checks that natkit's `build` workflow built the file you downloaded.
 
 Launch the AMI (`natkit-<version>-arm64` or `-amd64`) in a public subnet with a public IP, turn off source/dest
 check on its ENI, and point the private subnets' default route at it, as you would for fck-nat. With `eni_id`, natkit
@@ -101,11 +104,11 @@ the `64:ff9b::/96` routes and the ENI's IPv6 address), and `client_cidrs` defaul
 
 ```hcl
 module "nat" {
-  source          = "github.com/ulm0/natkit//tofu/nat?ref=v0.1.9"
+  source          = "github.com/ulm0/natkit//tofu/nat?ref=v0.1.10"
   vpc_id          = aws_vpc.main.id
   subnet_id       = aws_subnet.public.id
   route_table_ids = [aws_route_table.private.id]
-  ami_id          = "ami-..." # natkit-v0.1.9-arm64 (public in us-east-1, owner 846227790340): the same release as the module
+  ami_id          = "ami-..." # natkit-v0.1.10-arm64 (public in us-east-1, owner 846227790340): the same release as the module
   settings        = { nf_conntrack_max = "262144" }
 }
 ```
