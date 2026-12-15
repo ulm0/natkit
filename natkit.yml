@@ -2,7 +2,7 @@ kernel:
   # github.com/ulm0/lk-kernel (one kernel for natkit, yagan and limakit), pinned by digest: a new build
   # there reaches natkit only through a (Renovate) PR here. Multi-arch (arm64, amd64): linuxkit build --arch
   # picks the platform.
-  image: ghcr.io/ulm0/lk-kernel:6.18.68@sha256:4a859fd14b407c1cada4c0a7400b9641875e1aa8665d1d1a2eaeff548fd6bf63
+  image: ghcr.io/ulm0/lk-kernel:6.18.68@sha256:1fba8c59dbf4c5621e908345e8f6906dd11e0babce3431e769fa83a1ec5477f8
   # SPCR only gives earlycon; console=ttyS0 registers the real console, or userspace logs nothing to the serial
   # port. EBS volumes must never time out (AWS's recommended nvme_core.io_timeout). The root is a squashfs
   # partition that scripts/disk.sh's initramfs copies into memory.
