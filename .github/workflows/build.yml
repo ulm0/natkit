@@ -220,7 +220,7 @@ jobs:
       # known vulnerabilities in what natkit calls (its dependencies and Go's library), from vuln.go.dev: a new one
       # fails the next run, which is the notice to update
       - name: no known vulnerability in the code natkit calls
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: the user-data parser, fuzzed
         run: go test -run '^$' -fuzz FuzzUserData -fuzztime 60s .
       - name: built for both architectures
