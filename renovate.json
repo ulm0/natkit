@@ -62,6 +62,13 @@
       "allowedVersions": "/^6\\.18\\./"
     },
     {
+      "description": "smithy-go is aws-sdk-go-v2's runtime: it moves with the SDK modules in one PR, so the SDK never runs on a smithy-go it wasn't released against",
+      "matchDepNames": [
+        "github.com/aws/smithy-go"
+      ],
+      "groupName": "aws-sdk-go-v2 monorepo"
+    },
+    {
       "description": "Alpine: init image and Makefile together",
       "matchDepNames": [
         "alpine"
