@@ -51,6 +51,17 @@
         "GOLANG := (?<depName>golang):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "govulncheck, run with `go run` in the workflows",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.yml$/"
+      ],
+      "matchStrings": [
+        "go run (?<depName>golang\\.org/x/vuln)/cmd/govulncheck@(?<currentValue>v[0-9.]+)"
+      ],
+      "datasourceTemplate": "go"
     }
   ],
   "packageRules": [
@@ -81,6 +92,39 @@
         "NICMx/Jool"
       ],
       "enabled": false
+    },
+    {
+      "description": "init/go.mod's go directive (the Go that CI's setup-go installs and govulncheck checks) follows Go's releases: Renovate leaves a go directive alone unless told to bump it, as it does docs/go.mod's (a Hugo module: the docs build takes its Go from init/go.mod)",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchFileNames": [
+        "init/go.mod"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Go: the golang image (init/Dockerfile, Makefile) and init/go.mod's go directive in one PR. The image alone leaves CI on the old Go; the directive alone doesn't build in the old image (GOTOOLCHAIN=local)",
+      "matchDepNames": [
+        "golang",
+        "go"
+      ],
+      "groupName": "golang"
+    },
+    {
+      "description": "init/go.sum without the sums of versions natkit no longer uses (CI's go job checks it: go mod tidy -diff). Only init/: go mod tidy empties the go.mod of a module with no Go code, as docs/ (a Hugo module), which no update here touches",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchFileNames": [
+        "init/go.mod"
+      ],
+      "postUpdateOptions": [
+        "gomodTidy"
+      ]
     }
   ]
 }

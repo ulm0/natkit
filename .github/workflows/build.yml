@@ -4,13 +4,16 @@
 #   image   init image (natkit, the Go binary) tested against a mock IMDS/EC2/SSM/Auto Scaling/CloudWatch
 #           (test/init.sh); out/natkit-<arch>-efi.img as an artifact;
 #           init:<sha>, :latest (main), :<tag> (multi-arch)
-#   go      natkit's Go code (init/): gofmt, go vet, unit tests with the race detector, govulncheck, the user-data
-#           parser fuzzed
+#   go      natkit's Go code (init/): gofmt, go vet, a tidy go.mod and go.sum, unit tests with the race detector,
+#           govulncheck (vuln.yml runs it on main every day too), the user-data parser fuzzed
 #   tofu    the OpenTofu configurations are formatted and valid (tofu/nat itself only runs on tags, in the module test)
-#   ami     on v* tags or a manual run: a UEFI AMI per arch named natkit-<tag|sha>-<arch>, tagged natkit.io/release
+#   provenance on main and v* tags: a signed build provenance attestation of each disk image (what a release ships
+#           gzipped), to check a download against: gh attestation verify <image> --repo ulm0/natkit
+#   ami     on v* tags, a manual run, or every week on main (a kernel or LinuxKit update that Renovate merged boots on
+#           EC2 before a release needs it to): a UEFI AMI per arch named natkit-<tag|sha>-<arch>, tagged natkit.io/release
 #           (scripts/ami.sh), then the end-to-end boot test (scripts/boot-test.sh), one arch at a time (they share
 #           the test subnet's route table), and on arm64 the OpenTofu module's test (scripts/module-test.sh)
-#   release on v* tags, once both AMIs pass: the AMIs are made public (launch permission for all accounts, in
+#   release on v* tags, once both AMIs pass and the images are attested: the AMIs are made public (launch permission for all accounts, in
 #           AWS_REGION only), the GitHub release; a published release's AMIs are never deregistered, only those of a
 #           lower release that never went public (its tests failed)
 #   mirror  on v* tags, once the release is out: tofu/nat at the root of ulm0/terraform-aws-natkit, tagged the same, for
@@ -35,6 +38,9 @@ on:
         description: "Run the EC2 boot test after registering the AMIs (off: just the AMIs, e.g. to boot-test from a laptop)"
         type: boolean
         default: true
+  # main, with the EC2 tests (the ami job): between releases nothing else boots what was merged
+  schedule:
+    - cron: "17 4 * * 1"
 
 permissions:
   contents: read
@@ -206,6 +212,9 @@ jobs:
           cache-dependency-path: init/go.sum
       - name: formatted and vetted
         run: test -z "$(gofmt -l .)" && go vet ./...
+      # go.mod and go.sum say what natkit uses and nothing else (Renovate tidies its updates: renovate.json)
+      - name: go.mod and go.sum are tidy
+        run: go mod tidy -diff
       - name: unit tests, with the race detector
         run: go test -count=1 -race -coverprofile=cover.out ./... && go tool cover -func=cover.out | tail -n 1
       # known vulnerabilities in what natkit calls (its dependencies and Go's library), from vuln.go.dev: a new one
@@ -217,9 +226,30 @@ jobs:
       - name: built for both architectures
         run: for a in arm64 amd64; do CGO_ENABLED=0 GOOS=linux GOARCH=$a go build -o /dev/null .; done
 
+  # What main and the release tags build, attested: a signed statement (Sigstore, kept by GitHub) that this workflow
+  # built this disk image from this commit. A job of its own: only it can sign, not the jobs that run the build.
+  provenance:
+    needs: image
+    if: github.event_name == 'push'
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # the signing certificate
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: natkit-*-${{ github.sha }}
+          path: out
+          merge-multiple: true
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: out/natkit-*-efi.img
+
   ami:
     needs: [image, tofu, go]
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
     strategy:
       max-parallel: 1 # both boot tests route the same private subnet through their own ENI
       fail-fast: false
@@ -280,7 +310,7 @@ jobs:
   # the boot test's trap doesn't run if the job is cancelled or the runner dies: remove its resources by tag regardless
   boot-cleanup:
     needs: ami
-    if: always() && needs.ami.result != 'skipped' && (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch')
+    if: always() && needs.ami.result != 'skipped' && (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule')
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
     permissions:
@@ -359,7 +389,7 @@ jobs:
           done
 
   release:
-    needs: [jool, ami]
+    needs: [jool, ami, provenance]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 15
@@ -418,6 +448,8 @@ jobs:
             echo "In any other Region, import the disk image below (\`scripts/ami.sh\`). A release's AMIs are never removed; AWS deprecates them after two years: see [Upgrading](https://natkit.ulm0.com/docs/deploy/upgrading/#how-long-an-ami-stays-up)."
             echo
             echo "Kernel $version, boot-tested (EIP, static ENI handover, NAT64 module, CloudWatch agent)."
+            echo
+            echo "The disk images have a signed build provenance attestation. To check one you downloaded, after \`gunzip\`: \`gh attestation verify natkit-$TAG-arm64-efi.img --repo $GH_REPO\`."
             echo
             gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" ${prev:+-f previous_tag_name="$prev"} --jq .body
           } >notes.md
