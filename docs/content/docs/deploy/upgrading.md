@@ -31,6 +31,14 @@ With the AWS CLI, `describe-images --include-deprecated`.
 
 Without the module, launch an instance from the new AMI in place of the old one; with an Auto Scaling group of your own, put the new AMI in its launch template and start an instance refresh.
 
+## To v0.1.10
+
+Nothing changes in natkit itself or in the module: the settings, the console lines and the behaviour are v0.1.9's, rebuilt on current parts. With the module, moving to v0.1.10's AMI replaces the instance once, as any new AMI does.
+
+- Kernel 6.18.68 (v0.1.9 has 6.18.63), with Jool's modules built for it.
+- natkit's binary is built with Go 1.27.5, which fixes four vulnerabilities in Go's library that govulncheck reports in code natkit calls: GO-2026-7052, GO-2026-7051 and GO-2026-7049 (`net/http`, natkit's requests to the instance metadata service and the AWS APIs) and GO-2026-7038 (`encoding/json`). The AWS SDK for Go's modules are current too, and the init image is on Alpine 3.25.
+- A release's disk images now have a signed build provenance attestation, to check a download against before importing it: see [In another Region](/docs/start/getting-started/#in-another-region).
+
 ## To v0.1.9
 
 Nothing changes in natkit itself: the module, natkit-init and the settings are those of v0.1.8. What changes is where the AMIs come from: v0.1.9 and later are published from account `846227790340`, and releases up to v0.1.8 came from `208689161537`, which is being retired. With the module, moving to v0.1.9's AMI replaces the instance once, as any new AMI does.
