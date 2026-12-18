@@ -13,7 +13,7 @@ import (
 // /etc/cwagentconfig, the agent image's container config directory. Restarted if it exits.
 
 // agentImage: Renovate keeps it current (renovate.json, "CloudWatch agent, pulled at boot")
-const agentImage = "public.ecr.aws/cloudwatch-agent/cloudwatch-agent:1.300075.0b2061@sha256:982b213b6ce7ecbaa55d97c77075ca2badbb7a07e77f6979e1152fb0af3fc52b"
+const agentImage = "public.ecr.aws/cloudwatch-agent/cloudwatch-agent:1.300076.0b2314@sha256:c725bf8dbe54a1d55461b210eab163899aebb8eb7138f6b5e062afe2b512cf85"
 
 const (
 	agentConf    = runDir + "/cwagent"
