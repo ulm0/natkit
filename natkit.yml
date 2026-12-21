@@ -2,7 +2,7 @@ kernel:
   # github.com/ulm0/lk-kernel (one kernel for natkit, yagan and limakit), pinned by digest: a new build
   # there reaches natkit only through a (Renovate) PR here. Multi-arch (arm64, amd64): linuxkit build --arch
   # picks the platform.
-  image: ghcr.io/ulm0/lk-kernel:6.18.68@sha256:1fba8c59dbf4c5621e908345e8f6906dd11e0babce3431e769fa83a1ec5477f8
+  image: ghcr.io/ulm0/lk-kernel:6.18.69@sha256:57ab46d8c866789e847b52d3560e84df1b5bea1619d8bbde30687d0e5992bdb9
   # SPCR only gives earlycon; console=ttyS0 registers the real console, or userspace logs nothing to the serial
   # port. EBS volumes must never time out (AWS's recommended nvme_core.io_timeout). The root is a squashfs
   # partition that scripts/disk.sh's initramfs copies into memory.
@@ -16,7 +16,7 @@ init:
   # /proc/1/root/usr/bin/logread -F
   - linuxkit/memlogd:19b0fdec83dded95e0a2f97a8ca6868f5e83c401@sha256:c472c63a2164b7cc334199c4e38d58c4f3b574a3ffe3cc314bfead96b8688505
   # Jool's NAT64 modules for this kernel, at /lib/modules/<release>/extra (jool/jool.sh; the kernel's version)
-  - ghcr.io/ulm0/natkit/jool:6.18.68
+  - ghcr.io/ulm0/natkit/jool:6.18.69
 onboot:
   # linuxkit's defaults only. What a NAT needs (forwarding, rp_filter, hardening) is init/sysctl.conf, applied and
   # checked by natkit-init: bound into this container it never ran (its rootfs is read-only, so runc couldn't make
